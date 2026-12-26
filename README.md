@@ -3,6 +3,16 @@
 Offline generátor animovaných textov pre LED obrazovku. Výsledok je jeden súbor
 `LyricsGenerator.html` — otvor ho dvojklikom v Chrome, Brave alebo Edge.
 
+![Hlavná obrazovka](docs/screenshots/hlavna-obrazovka.png)
+
+## Appka pre Mac
+`npm install` a `npm run app` zostavia `dist/Lyrics Generator.app` (Apple Silicon). Presuň ju do Aplikácií
+a otvor dvojklikom, prehliadač ani Terminál netreba. AI rozpoznávanie sa nainštaluje pri prvom kliknutí
+na **Rozpoznať, kde sa čo spieva** (asi 1 GB a model, treba Python 3.12+: `brew install python`).
+
+Appka nie je podpísaná u Apple. Na inom Macu ju pri prvom spustení povoľ v **Nastavenia systému →
+Súkromie a bezpečnosť → Otvoriť aj tak**.
+
 ## Použitie
 1. Napíš text — prázdny riadok = nový klip, Enter = zalomenie, `*SLOVO*` = zvýraznenie.
 2. Vyber štýl (44 variantov vrátane 3D priestoru) alebo zapni **Auto režim** (každý klip iný štýl), font, veľkosť, žiaru.
@@ -45,6 +55,7 @@ Nastavenia aj nahrané fonty sa pamätajú v prehliadači.
 - `src/audio.js` — analýza skladby (BPM, doby), import LRC/SRT
 - `src/app.js` — UI, náhľad, export (WebCodecs `VideoEncoder` + mp4-muxer)
 - `src/app.html` — HTML/CSS šablóna s miestami pre vloženie fontov a skriptov
+- `desktop/` — appka pre Mac (Electron): okno, spúšťanie `server.py`, inštalácia AI, zostavenie
 - `build.py` — zostaví samostatný `LyricsGenerator.html` (fonty a knižnice vložené ako base64)
 
 ## Zostavenie

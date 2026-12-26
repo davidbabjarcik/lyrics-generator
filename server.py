@@ -12,7 +12,7 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODELS = ROOT / "models"
+MODELS = Path(os.environ.get("LYRICS_DATA") or ROOT) / "models"  # desktopová appka má dáta mimo svojho balíka
 os.environ.setdefault("TORCH_HOME", str(MODELS / "torch"))  # demucs a pod. – v priečinku projektu
 PORT = int(os.environ.get("PORT", "5173"))
 SR = 16000
@@ -148,6 +148,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Location", "/LyricsGenerator.html")
             self.end_headers()
             return
+        if self.path == "/api/ping":
+            return self.send_json({"ok": True})
         if self.path == "/api/status":
             return self.send_json(status_info())
         if self.path.startswith("/api/job/"):
@@ -192,7 +194,17 @@ def open_app(url):
     webbrowser.open(url)
 
 
+def quit_with_parent():
+    """Keď desktopová appka spadne, server nesmie ostať bežať."""
+    parent = os.getppid()
+    while os.getppid() == parent:
+        time.sleep(2)
+    os._exit(0)
+
+
 def main():
+    if os.environ.get("LYRICS_CHILD"):
+        threading.Thread(target=quit_with_parent, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://localhost:{PORT}/LyricsGenerator.html"
     info = status_info()

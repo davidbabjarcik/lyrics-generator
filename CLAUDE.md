@@ -24,6 +24,9 @@ Fonty a knižnice sú doň vložené ako base64 / inline — žiadne externé po
   voliteľne `denoiser='demucs'`), úlohy na pozadí `/api/job/<id>`. Python prostredie v `.venv`, modely v `models/`.
   Zariadenie vyberá `pick_device()`: cuda → mps (Mac, `patch_dtw()` obchádza chýbajúci float64) → cpu.
   Spúšťa ho `spustit.command` (Mac, balíky z `requirements-mac.txt`) alebo `spustit.bat` (Windows, torch cu126). V appke `aiAlign()` posiela 16 kHz mono float32 PCM + riadky.
+- `desktop/main.js` — appka pre Mac (Electron). Stránka beží na `app://lyrics/`, `/api/*` sa posiela do `server.py`
+  na voľnom porte. AI prostredie a modely sú v `~/Library/Application Support/Lyrics Generator/ai`, inštaluje ich `/api/install`.
+  `npm run app` (`desktop/build.mjs`) zostaví `dist/Lyrics Generator.app`. Test: `node tests/app.mjs export` a `node tests/app.mjs ai`.
 - `build.py` — vloží fonty (@fontsource, latin + latin-ext) a skripty do `LyricsGenerator.html`.
 
 ## Príkazy
@@ -31,7 +34,8 @@ Fonty a knižnice sú doň vložené ako base64 / inline — žiadne externé po
 npm install          # fonty (@fontsource/*) a mp4-muxer
 python3 build.py     # zostaví LyricsGenerator.html
 ```
-Po každej zmene v `src/` treba spustiť `python3 build.py`.
+Po každej zmene v `src/` treba spustiť `python3 build.py`, pre appku `npm run app` (spustí aj build.py).
+Verzia je v `package.json` a musí sedieť s `CHANGELOG.md`.
 
 ## Štýly (index → key)
 01 clean · 02 highlight (`*SLOVO*` v texte) · 03 fade · 04 outline · 05 wordbyword · 06 slide ·

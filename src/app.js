@@ -448,6 +448,22 @@
     const s = oc.createBufferSource(); s.buffer = buf; s.connect(oc.destination); s.start(0, a, b - a);
     return (await oc.startRendering()).getChannelData(0);
   }
+  // desktopová appka si AI balíky nainštaluje sama
+  async function installAI(running) {
+    if (!running && !confirm('Rozpoznávanie treba raz nainštalovať (asi 1 GB, treba internet). Nainštalovať teraz?')) return false;
+    aligning = true; $('alignBtn').disabled = true;
+    try {
+      let r = await (await fetch('/api/install', { method: 'POST' })).json();
+      while (r.state === 'running') {
+        status('Inštalácia AI: ' + r.message);
+        await sleep(700);
+        r = await (await fetch('/api/install')).json();
+      }
+      if (r.state !== 'done') { status('Inštalácia AI zlyhala: ' + r.message, 'err'); return false; }
+      status('AI je nainštalovaná, spúšťam ju…');
+      return true;
+    } finally { aligning = false; $('alignBtn').disabled = false; }
+  }
   async function aiAlign() {
     if (aligning) return;
     if (!song) { status('Najprv nahraj skladbu.', 'err'); return; }
@@ -458,6 +474,7 @@
     let st;
     try { st = await (await fetch('/api/status')).json(); } catch (e) { st = null; }
     if (!st || !st.ok) { status(noServer, 'err'); return; }
+    if (!st.align && st.canInstall) { if (!(await installAI(st.installing))) return; st = await (await fetch('/api/status')).json(); }
     if (!st.align) { status('Server beží, ale AI nie je nainštalovaná (' + (st.error || '?') + '). Pozri README.', 'err'); return; }
     if (slides.some(s => s.time != null) && !confirm('Prepísať existujúce časy klipov časmi z AI?')) return;
     aligning = true; $('alignBtn').disabled = true;
