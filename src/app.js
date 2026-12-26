@@ -17,9 +17,13 @@
     alignLang: '', alignModel: 'medium', alignVocals: true,
     rangeOn: false, rangeA: 0, rangeB: 0, // úsek skladby (rangeB 0 = do konca)
   };
+  const IS_MAC = /Mac/.test(navigator.platform);
+  const STARTER = IS_MAC ? 'spustit.command' : 'spustit.bat';
   const FONTS = [
     { g: 'Vstavané (fungujú všade)', items: [['Montserrat', 900], ['Inter', 900], ['Poppins', 800], ['Archivo Black', 400], ['Anton', 400], ['Bebas Neue', 400], ['Oswald', 700], ['Barlow Condensed', 800]] },
-    { g: 'Systémové (Windows)', items: [['Arial Black', 900], ['Impact', 400], ['Segoe UI', 900], ['Bahnschrift', 700], ['Arial', 700]] },
+    IS_MAC
+      ? { g: 'Systémové (Mac)', items: [['Helvetica Neue', 700], ['Avenir Next', 900], ['Futura', 700], ['DIN Condensed', 700], ['Arial Black', 900], ['Impact', 400], ['Arial', 700]] }
+      : { g: 'Systémové (Windows)', items: [['Arial Black', 900], ['Impact', 400], ['Segoe UI', 900], ['Bahnschrift', 700], ['Arial', 700]] },
   ];
   const RES = [[1920, 1080], [3840, 2160], [1280, 720], [2560, 1440], [1080, 1920]];
   // bity na pixel a snímku – čierne pozadie sa kóduje lacno, takže reálne súbory sú menšie
@@ -449,7 +453,7 @@
     if (!song) { status('Najprv nahraj skladbu.', 'err'); return; }
     const list = slides.filter(s => !s.gap);
     if (!list.length) { status('Najprv vlož text.', 'err'); return; }
-    const noServer = 'Rozpoznávanie potrebuje lokálny server — spusti spustit.bat a otvor http://localhost:5173';
+    const noServer = `Rozpoznávanie potrebuje lokálny server — spusti ${STARTER} a otvor http://localhost:5173`;
     if (location.protocol === 'file:') { status(noServer, 'err'); return; }
     let st;
     try { st = await (await fetch('/api/status')).json(); } catch (e) { st = null; }

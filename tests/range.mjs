@@ -1,16 +1,14 @@
 // Test úseku skladby: export len časti (dĺžka, snímky, zvuk) a AI rozpoznanie len v úseku.
 // Spustenie: node tests/range.mjs   (potrebuje .venv so stable-ts kvôli AI časti)
-import { chromium } from 'playwright-core';
+import { ROOT, PYTHON, launchBrowser } from './env.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'tests', 'out'), PORT = 5174;
-const srv = spawn(path.join(ROOT, '.venv', 'Scripts', 'python.exe'), ['server.py'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PYTHONIOENCODING: 'utf-8' } });
+const OUT = path.join(ROOT, 'tests', 'out'), PORT = +(process.env.TEST_PORT || 5174);
+const srv = spawn(PYTHON, ['server.py'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PYTHONIOENCODING: 'utf-8' } });
 await new Promise(r => setTimeout(r, 2500));
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await launchBrowser();
 const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
 const errs = []; page.on('pageerror', e => errs.push(e.message)); page.on('dialog', d => d.accept());
 try {

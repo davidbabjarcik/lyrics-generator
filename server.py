@@ -4,15 +4,16 @@
 - servíruje LyricsGenerator.html na http://localhost:5173
 - /api/align: zarovná text skladby na zvuk (stable-ts / Whisper) a vráti čas každého riadku
 
-Spustenie:  .venv\\Scripts\\python server.py   (alebo spustit.bat)
+Spustenie:  Mac: spustit.command (alebo .venv/bin/python server.py)
+            Windows: spustit.bat (alebo .venv\\Scripts\\python server.py)
 """
-import json, os, struct, sys, threading, time, traceback, uuid, webbrowser
+import json, os, struct, subprocess, sys, threading, time, traceback, uuid, webbrowser
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / "models"
-os.environ.setdefault("TORCH_HOME", str(MODELS / "torch"))  # demucs a pod. – nie na disk C:
+os.environ.setdefault("TORCH_HOME", str(MODELS / "torch"))  # demucs a pod. – v priečinku projektu
 PORT = int(os.environ.get("PORT", "5173"))
 SR = 16000
 
@@ -21,12 +22,31 @@ MODEL_CACHE = {}
 LOCK = threading.Lock()  # na GPU naraz len jedna úloha
 
 
+def pick_device():
+    """cuda (NVIDIA) → mps (grafika Apple) → cpu"""
+    import torch
+    if torch.cuda.is_available():
+        return "cuda", torch.cuda.get_device_name(0)
+    if torch.backends.mps.is_available():
+        return "mps", "grafika Apple"
+    return "cpu", "procesor"
+
+
+def patch_dtw():
+    """Whisper počíta DTW vo float64, ktoré grafika Apple nevie – tenzor treba najprv presunúť na CPU."""
+    import stable_whisper.timing as st
+    import whisper.timing as wt
+
+    def dtw(x):
+        return wt.dtw_cpu(x.detach().cpu().double().numpy())
+    st.dtw = wt.dtw = dtw
+
+
 def status_info():
     info = {"ok": True, "align": False}
     try:
-        import torch, stable_whisper  # noqa: F401
-        info.update(align=True, cuda=torch.cuda.is_available(),
-                    device=torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU")
+        import stable_whisper  # noqa: F401
+        info.update(align=True, device=pick_device()[1])
         try:
             import demucs  # noqa: F401
             info["demucs"] = True
@@ -37,15 +57,17 @@ def status_info():
     return info
 
 
-def get_model(name):
+def get_model(name, dev):
     import torch, stable_whisper
-    if name not in MODEL_CACHE:
+    if (name, dev) not in MODEL_CACHE:
         MODEL_CACHE.clear()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-        dev = "cuda" if torch.cuda.is_available() else "cpu"
-        MODEL_CACHE[name] = stable_whisper.load_model(name, device=dev, download_root=str(MODELS / "whisper"))
-    return MODEL_CACHE[name]
+        elif torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        patch_dtw()
+        MODEL_CACHE[name, dev] = stable_whisper.load_model(name, device=dev, download_root=str(MODELS / "whisper"))
+    return MODEL_CACHE[name, dev]
 
 
 def split_by_words(result, lines):
@@ -72,13 +94,24 @@ def run_align(job, pcm, opts):
     with LOCK:
         t0 = time.time()
         job.update(state="running", message=f"Načítavam model {model_name}… (prvýkrát sa sťahuje)")
-        model = get_model(model_name)
+        dev = pick_device()[0]
+        model = get_model(model_name, dev)
         audio = np.frombuffer(pcm, dtype=np.float32).copy()
         job["message"] = ("Oddeľujem vokál a z" if vocals else "Z") + f"arovnávam {len(lines)} riadkov na {len(audio) / SR / 60:.1f} min zvuku…"
         kw = dict(language=lang, original_split=True)
         if vocals:
-            kw["denoiser"] = "demucs"
-        result = model.align(audio, "\n".join(lines), **kw)
+            kw.update(denoiser="demucs", denoiser_options={"device": dev})
+        try:
+            result = model.align(audio.copy(), "\n".join(lines), **kw)
+        except Exception:  # noqa: BLE001
+            if dev != "mps":
+                raise
+            # niektorú operáciu grafika Apple nemusí vedieť → to isté na procesore
+            traceback.print_exc()
+            job["message"] = "Grafika to nezvládla, skúšam na procesore…"
+            if vocals:
+                kw["denoiser_options"] = {"device": "cpu"}
+            result = get_model(model_name, "cpu").align(audio.copy(), "\n".join(lines), **kw)
         if result is None:
             raise RuntimeError("zarovnanie zlyhalo (skús iný jazyk alebo model)")
         segs = result.segments
@@ -150,6 +183,15 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_json({"job": jid})
 
 
+def open_app(url):
+    """Na Macu radšej Chromium prehliadač (export je v ňom odskúšaný), inak predvolený."""
+    if sys.platform == "darwin":
+        for name in ("Google Chrome", "Brave Browser", "Microsoft Edge"):
+            if subprocess.run(["open", "-a", name, url], stderr=subprocess.DEVNULL).returncode == 0:
+                return
+    webbrowser.open(url)
+
+
 def main():
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     url = f"http://localhost:{PORT}/LyricsGenerator.html"
@@ -157,7 +199,7 @@ def main():
     print(f"Lyrics Generator beží na {url}")
     print("Zarovnanie textu:", f"áno ({info.get('device')})" if info["align"] else f"nie — {info.get('error')}")
     if "--open" in sys.argv:
-        webbrowser.open(url)
+        open_app(url)
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

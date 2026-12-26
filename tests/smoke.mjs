@@ -1,17 +1,16 @@
 // Test: kontaktný hárok štýlov, načítanie skladby, export skladby so zvukom a export klipu.
-// Spustenie: node tests/smoke.mjs   (potrebuje Edge alebo Chrome a ffprobe v PATH)
-import { chromium } from 'playwright-core';
+// Spustenie: node tests/smoke.mjs   (potrebuje Chrome, Brave alebo Edge a ffprobe v PATH)
+import { ROOT, launchBrowser } from './env.mjs';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'tests', 'out');
 mkdirSync(OUT, { recursive: true });
 const probe = f => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', f]).toString());
 
-const browser = await chromium.launch({ channel: process.env.BROWSER || 'msedge', headless: true });
+const browser = await launchBrowser();
 const ctx = await browser.newContext({ acceptDownloads: true, viewport: { width: 1600, height: 1000 } });
 const page = await ctx.newPage();
 const errors = [];

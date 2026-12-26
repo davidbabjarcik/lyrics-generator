@@ -21,16 +21,17 @@ Fonty a knižnice sú doň vložené ako base64 / inline — žiadne externé po
 - `src/audio.js` — analýza skladby (BPM, fáza dôb, priebeh, začiatok/koniec hudby), import LRC/SRT.
 - `src/app.html` — HTML/CSS šablóna so značkami `/*@@FONTS@@*/`, `//@@MP4MUXER@@`, `//@@ENGINE@@`, `//@@AUDIO@@`, `//@@APP@@`.
 - `server.py` — lokálny server (port 5173): servíruje appku + `/api/align` (stable-ts `model.align(..., original_split=True)`,
-  voliteľne `denoiser='demucs'`), úlohy na pozadí `/api/job/<id>`. Python prostredie v `.venv` (torch cu126), modely v `models/`.
-  `spustit.bat` ho spustí. V appke `aiAlign()` posiela 16 kHz mono float32 PCM + riadky.
+  voliteľne `denoiser='demucs'`), úlohy na pozadí `/api/job/<id>`. Python prostredie v `.venv`, modely v `models/`.
+  Zariadenie vyberá `pick_device()`: cuda → mps (Mac, `patch_dtw()` obchádza chýbajúci float64) → cpu.
+  Spúšťa ho `spustit.command` (Mac, balíky z `requirements-mac.txt`) alebo `spustit.bat` (Windows, torch cu126). V appke `aiAlign()` posiela 16 kHz mono float32 PCM + riadky.
 - `build.py` — vloží fonty (@fontsource, latin + latin-ext) a skripty do `LyricsGenerator.html`.
 
 ## Príkazy
 ```
 npm install          # fonty (@fontsource/*) a mp4-muxer
-python build.py      # zostaví LyricsGenerator.html
+python3 build.py     # zostaví LyricsGenerator.html
 ```
-Po každej zmene v `src/` treba spustiť `python build.py`.
+Po každej zmene v `src/` treba spustiť `python3 build.py`.
 
 ## Štýly (index → key)
 01 clean · 02 highlight (`*SLOVO*` v texte) · 03 fade · 04 outline · 05 wordbyword · 06 slide ·
@@ -60,8 +61,8 @@ cx, cy, blockW…), `R.t` čas, `R.D` dĺžka, `R.pin/R.pout` priebeh nábehu/od
 - Žiadne externé CDN — všetko musí fungovať offline v jednom súbore.
 - Testovanie: Playwright/Chromium — render kontaktného hárku všetkých štýlov v rôznych časoch
   a export (kontrola cez ffprobe: rozlíšenie, počet snímok, dĺžka). Spustenie: `node tests/smoke.mjs`, `node tests/align.mjs`, `node tests/range.mjs`
-  (playwright-core + nainštalovaný Edge; testovacia skladba `tests/out/test120.wav` sa generuje Pythonom).
-- Lokálny server pre náhľad: `.claude/launch.json` (python http.server na porte 5173; 8080 je blokovaný).
+  (playwright-core + nainštalovaný Chrome/Brave/Edge, výber v `tests/env.mjs`; treba `ffprobe`; testovacia skladba `tests/out/test120.wav` sa generuje Pythonom).
+- Lokálny server pre náhľad: `.claude/launch.json` (`server.py` cez `.venv/bin/python`, port 5173).
 
 ## Nápady na ďalej
 - Export PNG sekvencie s priehľadným pozadím (alfa) pre Resolume / Madrix

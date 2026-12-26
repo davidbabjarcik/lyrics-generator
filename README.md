@@ -1,7 +1,7 @@
 # Lyrics Generator
 
 Offline generátor animovaných textov pre LED obrazovku. Výsledok je jeden súbor
-`LyricsGenerator.html` — otvor ho dvojklikom v Chrome alebo Edge.
+`LyricsGenerator.html` — otvor ho dvojklikom v Chrome, Brave alebo Edge.
 
 ## Použitie
 1. Napíš text — prázdny riadok = nový klip, Enter = zalomenie, `*SLOVO*` = zvýraznenie.
@@ -11,14 +11,17 @@ Offline generátor animovaných textov pre LED obrazovku. Výsledok je jeden sú
    (aktuálny klip alebo všetky naraz; voliteľne priamo do vybraného priečinka).
 
 ### Celý text piesne + automatické načasovanie (AI)
-1. Spusti **`spustit.bat`** — otvorí appku na http://localhost:5173 (server so zarovnaním).
+1. Spusti **`spustit.command`** (Mac) alebo **`spustit.bat`** (Windows) — otvorí appku na http://localhost:5173 (server so zarovnaním).
 2. Vlož celý text piesne (napr. z Genius) — hlavičky `[Verse]`, „You might also like“ a pod. sa
    odstránia samy, každý riadok bude klip, dlhé riadky sa zalomia (tlačidlo **Vrátiť pôvodný** vráti zmenu).
 3. Nahraj skladbu a klikni **Rozpoznať, kde sa čo spieva**. Whisper (stable-ts) na tvojej grafike nájde
    začiatok každého riadku; pri dlhších pauzách text zmizne. Prvé spustenie stiahne model (~1,5 GB do `models/`).
 4. Skontroluj prehrávaním, prípadné chyby oprav ťahaním značiek na časovej osi.
 
-Inštalácia AI (raz, ~3 GB na disk projektu):
+Inštalácia AI:
+- **Mac (Apple Silicon):** spraví ju `spustit.command` pri prvom spustení, treba Python 3.12+ (`brew install python`).
+  Počíta na grafike Apple, pri probléme sa prepne na procesor.
+- **Windows (NVIDIA)**, raz, ~3 GB:
 ```
 python -m venv .venv
 .venv\Scripts\python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126

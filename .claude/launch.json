@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "lyrics",
-      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeExecutable": ".venv/bin/python",
       "runtimeArgs": ["server.py"],
       "port": 5173
     }

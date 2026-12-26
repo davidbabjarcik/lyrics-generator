@@ -1,15 +1,13 @@
 // Test AI zarovnania: spustí server.py (.venv), vloží text ako z Genius, nahrá skladbu so „spevom“
 // (tests/out/vocal_test.wav, časy v vocal_truth.json) a porovná nájdené časy so skutočnými.
 // Spustenie: node tests/align.mjs [model]
-import { chromium } from 'playwright-core';
+import { ROOT, PYTHON, launchBrowser } from './env.mjs';
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5174, model = process.argv[2] || 'small';
-const srv = spawn(path.join(ROOT, '.venv', 'Scripts', 'python.exe'), ['server.py'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PYTHONIOENCODING: 'utf-8' } });
+const PORT = +(process.env.TEST_PORT || 5174), model = process.argv[2] || 'small';
+const srv = spawn(PYTHON, ['server.py'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), PYTHONIOENCODING: 'utf-8' } });
 srv.stderr.on('data', d => { const s = d.toString(); if (/Error|Traceback/.test(s)) process.stderr.write(s); });
 await new Promise(r => setTimeout(r, 2500));
 
@@ -27,7 +25,7 @@ Feel the music moving through your soul
 This is the night we will remember
 12Embed`;
 
-const browser = await chromium.launch({ channel: 'msedge', headless: true });
+const browser = await launchBrowser();
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('pageerror', e.message));
 try {

@@ -240,7 +240,7 @@ input[type=color]::-webkit-color-swatch{border:0}
         <div class="grid2" style="margin-top:6px"><button class="btn" id="lrcLoad">Import LRC/SRT</button><button class="btn" id="clearTime">Zmazať časy</button></div>
         <input type="file" id="lrcFile" accept=".lrc,.srt,.vtt,.txt" hidden></div>
       <div class="field"><div class="lbl">Rozpoznať v skladbe (AI)</div>
-        <button class="btn full" id="alignBtn" title="Whisper na tvojom PC nájde, kedy sa ktorý riadok spieva (treba spustit.bat)">Rozpoznať, kde sa čo spieva</button>
+        <button class="btn full" id="alignBtn" title="Whisper v tvojom počítači nájde, kedy sa ktorý riadok spieva (treba spustený lokálny server)">Rozpoznať, kde sa čo spieva</button>
         <div class="grid2" style="margin-top:6px">
           <select id="alignLang" title="Jazyk spevu"><option value="">Jazyk: auto</option><option value="en">Angličtina</option><option value="sk">Slovenčina</option><option value="cs">Čeština</option><option value="es">Španielčina</option><option value="de">Nemčina</option><option value="hu">Maďarčina</option><option value="pl">Poľština</option></select>
           <select id="alignModel" title="Väčší model = presnejšie, pomalšie"><option value="small">small (rýchly)</option><option value="medium">medium (presný)</option><option value="turbo">turbo</option></select>
@@ -3565,9 +3565,13 @@ function parseTimedLyrics(src) {
     alignLang: '', alignModel: 'medium', alignVocals: true,
     rangeOn: false, rangeA: 0, rangeB: 0, // úsek skladby (rangeB 0 = do konca)
   };
+  const IS_MAC = /Mac/.test(navigator.platform);
+  const STARTER = IS_MAC ? 'spustit.command' : 'spustit.bat';
   const FONTS = [
     { g: 'Vstavané (fungujú všade)', items: [['Montserrat', 900], ['Inter', 900], ['Poppins', 800], ['Archivo Black', 400], ['Anton', 400], ['Bebas Neue', 400], ['Oswald', 700], ['Barlow Condensed', 800]] },
-    { g: 'Systémové (Windows)', items: [['Arial Black', 900], ['Impact', 400], ['Segoe UI', 900], ['Bahnschrift', 700], ['Arial', 700]] },
+    IS_MAC
+      ? { g: 'Systémové (Mac)', items: [['Helvetica Neue', 700], ['Avenir Next', 900], ['Futura', 700], ['DIN Condensed', 700], ['Arial Black', 900], ['Impact', 400], ['Arial', 700]] }
+      : { g: 'Systémové (Windows)', items: [['Arial Black', 900], ['Impact', 400], ['Segoe UI', 900], ['Bahnschrift', 700], ['Arial', 700]] },
   ];
   const RES = [[1920, 1080], [3840, 2160], [1280, 720], [2560, 1440], [1080, 1920]];
   // bity na pixel a snímku – čierne pozadie sa kóduje lacno, takže reálne súbory sú menšie
@@ -3997,7 +4001,7 @@ function parseTimedLyrics(src) {
     if (!song) { status('Najprv nahraj skladbu.', 'err'); return; }
     const list = slides.filter(s => !s.gap);
     if (!list.length) { status('Najprv vlož text.', 'err'); return; }
-    const noServer = 'Rozpoznávanie potrebuje lokálny server — spusti spustit.bat a otvor http://localhost:5173';
+    const noServer = `Rozpoznávanie potrebuje lokálny server — spusti ${STARTER} a otvor http://localhost:5173`;
     if (location.protocol === 'file:') { status(noServer, 'err'); return; }
     let st;
     try { st = await (await fetch('/api/status')).json(); } catch (e) { st = null; }
